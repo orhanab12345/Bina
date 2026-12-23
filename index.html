@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>בינה | תחקור קב״טים - כנס קבטק</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131b2b;
+      --accent: #00d4ff;
+      --accent-dark: #0097b2;
+      --danger: #ff4d4d;
+      --ok: #22c55e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .avatar-wrap {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: radial-gradient(circle at 50% 30%, #1e293b, #090d14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(0, 212, 255, 0.25);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .avatar-wrap.speaking {
+      box-shadow: 0 0 32px rgba(0, 212, 255, 0.8);
+      transform: scale(1.04);
+    }
+    .avatar-wrap.listening {
+      border-color: var(--danger);
+      box-shadow: 0 0 32px rgba(255, 77, 77, 0.7);
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.5px; }
+    .subtitle { margin: 4px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .bubble {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.05rem;
+      line-height: 1.5;
+      min-height: 76px;
+      border-right: 4px solid var(--accent);
+    }
+    .user-preview {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      background: rgba(255,255,255,0.04);
+      padding: 10px 12px;
+      border-radius: 10px;
+      min-height: 40px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #05131a; grid-column: span 2; font-size: 1.1rem; }
+    .btn-mic { background: var(--danger); grid-column: span 2; font-size: 1.1rem; }
+    .btn-sec { background: #1e293b; border: 1px solid #334155; font-size: 0.9rem; padding: 10px; }
+    .btn-ok { background: var(--ok); color: #052e16; grid-column: span 2; }
+    .audio-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .text-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .text-row button { padding: 10px 16px; background: var(--accent-dark); }
+    .progress {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress > div {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    pre {
+      background: #020617;
+      color: #38bdf8;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      direction: ltr;
+      text-align: left;
+      max-height: 220px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="avatar-wrap" id="avatar">
+        <svg viewBox="0 0 100 100" width="84" height="84" aria-label="בינה">
+          <circle cx="50" cy="40" r="22" fill="#f1c27d"/>
+          <path d="M26 38 C26 16, 74 16, 74 38 L78 52 C70 40, 30 40, 22 52 Z" fill="#0f172a"/>
+          <rect x="33" y="34" width="34" height="10" rx="4" fill="#00d4ff" opacity="0.88"/>
+          <rect x="38" y="37" width="24" height="4" rx="2" fill="#05131a" opacity="0.6"/>
+          <path d="M43 52 Q50 56 57 52" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M22 94 C22 68, 78 68, 78 94 Z" fill="#1e293b" stroke="#00d4ff" stroke-width="2"/>
+          <rect x="44" y="72" width="12" height="14" rx="2" fill="#00d4ff" opacity="0.85"/>
+          <circle cx="28" cy="44" r="4" fill="#334155"/>
+          <path d="M28 46 Q34 55 42 54" stroke="#00d4ff" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
+      <h1>בינה</h1>
+      <p class="subtitle">תחקור קולי ממוקד לקב״טים • לקראת כנס קבטק</p>
+    </header>
+
+    <div class="card audio-bar">
+      <label for="voiceSelect">קול עברי (מומלץ לבחור קול נשי):</label>
+      <select id="voiceSelect"></select>
+      <div class="controls">
+        <button class="btn-sec" id="testSoundBtn" type="button">🔊 בדוק רמקול</button>
+        <button class="btn-sec" id="repeatBtn" type="button">🔁 חזור על השאלה</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="status" id="status">מוכנה להפעלה</div>
+      <div class="bubble" id="binaText">לחץ על "התחל תחקור" כדי שאוכל להציג את עצמי ולהתחיל בשאלון הקצר.</div>
+      <div class="user-preview" id="userText">התשובה שלך תופיע כאן...</div>
+
+      <div class="controls" style="margin-top: 12px;">
+        <button class="btn-primary" id="startBtn" type="button">▶ התחל תחקור</button>
+        <button class="btn-mic hidden" id="micBtn" type="button">🎙️ לחץ ודבר</button>
+        <button class="btn-ok hidden" id="exportBtn" type="button">⬇️ הורד סיכום JSON</button>
+      </div>
+
+      <details style="margin-top: 12px;">
+        <summary style="cursor:pointer; color:#94a3b8; font-size:0.85rem;">הקלדה ידנית (אופציונלי)</summary>
+        <div class="text-row">
+          <input type="text" id="manualInput" placeholder="הקלד תשובה כאן..." />
+          <button type="button" id="sendTextBtn">שלח</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card hidden" id="summaryCard">
+      <h3 style="margin-top:0;">סיכום תחקור (JSON)</h3>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { key: "region", text: "שלום, אני בינה. נתחיל קצר וממוקד לפני כנס קבטק. מאיזה אזור או סוג יישוב אתה? אפשר גם לדלג." },
+      { key: "challenge", text: "מעולה. מה האתגר הביטחוני המרכזי שמעסיק אותך היום בשטח?" },
+      { key: "followup", text: "ברור. תוכל לפרט קצת יותר על התדירות או אם יש איום רחפנים ספציפי באזור שלך?" },
+      { key: "gap", text: "מה הפער הכי משמעותי שחסר לך כיום כדי לתת מענה טוב יותר?" },
+      { key: "capability", text: "אם יכולת לקבל יכולת חדשה אחת מחר בבוקר, מה הייתה היכולת שהכי תשנה לך את התמונה?" },
+      { key: "urgency", text: "בסולם של 1 עד 5, עד כמה דחוף לך לטפל בנושא הזה?" },
+      { key: "confirm", text: "תודה. ריכזתי את כל התשובות. תאמר 'מאשר' כדי שאוכל לסכם ולהוריד קובץ JSON." }
+    ];
+
+    let step = -1;
+    let answers = {};
+    let voices = [];
+    let recognition = null;
+    let listening = false;
+
+    const avatar = document.getElementById("avatar");
+    const statusEl = document.getElementById("status");
+    const binaText = document.getElementById("binaText");
+    const userText = document.getElementById("userText");
+    const startBtn = document.getElementById("startBtn");
+    const micBtn = document.getElementById("micBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const testSoundBtn = document.getElementById("testSoundBtn");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const manualInput = document.getElementById("manualInput");
+    const sendTextBtn = document.getElementById("sendTextBtn");
+    const progressBar = document.getElementById("progressBar");
+    const summaryCard = document.getElementById("summaryCard");
+    const jsonOut = document.getElementById("jsonOut");
+
+    function loadVoices() {
+      voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      voiceSelect.innerHTML = "";
+      const heVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("he"));
+      const list = heVoices.length ? heVoices : voices;
+      if (!list.length) {
+        const opt = document.createElement("option");
+        opt.textContent = "ברירת מחדל של המכשיר";
+        voiceSelect.appendChild(opt);
+        return;
+      }
+      list.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (idx === 0) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+    }
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+      } catch (e) {}
+    }
+
+    function speak(text) {
+      binaText.textContent = text;
+      if (!("speechSynthesis" in window)) {
+        statusEl.textContent = "הדפדפן לא תומך בהקראה — אפשר לקרוא ולהמשיך";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "he-IL";
+      utter.rate = 1.0;
+      const chosen = voices.find(v => v.name === voiceSelect.value);
+      if (chosen) utter.voice = chosen;
+      utter.onstart = () => {
+        avatar.classList.add("speaking");
+        statusEl.textContent = "בינה מדברת...";
+      };
+      utter.onend = () => {
+        avatar.classList.remove("speaking");
+        statusEl.textContent = "תורך — לחץ על כפתור המיקרופון";
+      };
+      utter.onerror = () => {
+        avatar.classList.remove("speaking");
+        statusEl.textContent = "לא הצלחתי להשמיע קול — בדוק עוצמת שמע";
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function askStep() {
+      if (step < questions.length) {
+        const pct = Math.round(((step + 1) / questions.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        speak(questions[step].text);
+      } else {
+        finishInterview();
+      }
+    }
+
+    function handleAnswer(raw) {
+      const txt = (raw || "").trim();
+      if (!txt) return;
+      userText.textContent = `אתה: ${txt}`;
+      if (step >= 0 && step < questions.length) {
+        answers[questions[step].key] = txt;
+        step++;
+        if (step < questions.length) {
+          setTimeout(askStep, 300);
+        } else {
+          finishInterview();
+        }
+      }
+    }
+
+    function finishInterview() {
+      const payload = {
+        event: "Kabatech",
+        interviewer: "Bina",
+        timestamp: new Date().toISOString(),
+        responses: answers
+      };
+      jsonOut.textContent = JSON.stringify(payload, null, 2);
+      summaryCard.classList.remove("hidden");
+      micBtn.classList.add("hidden");
+      exportBtn.classList.remove("hidden");
+      progressBar.style.width = "100%";
+      speak("מעולה, התחקור הושלם. אפשר להוריד עכשיו את קובץ הסיכום.");
+    }
+
+    startBtn.addEventListener("click", () => {
+      beep();
+      step = 0;
+      answers = {};
+      summaryCard.classList.add("hidden");
+      exportBtn.classList.add("hidden");
+      startBtn.classList.add("hidden");
+      micBtn.classList.remove("hidden");
+      askStep();
+    });
+
+    testSoundBtn.addEventListener("click", () => {
+      beep();
+      speak("בדיקת רמקול. שומע אותי חזק וברור?");
+    });
+
+    repeatBtn.addEventListener("click", () => {
+      if (step >= 0 && step < questions.length) {
+        speak(questions[step].text);
+      } else {
+        speak(binaText.textContent);
+      }
+    });
+
+    sendTextBtn.addEventListener("click", () => {
+      const val = manualInput.value;
+      manualInput.value = "";
+      handleAnswer(val);
+    });
+
+    manualInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const val = manualInput.value;
+        manualInput.value = "";
+        handleAnswer(val);
+      }
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "he-IL";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => {
+        listening = true;
+        avatar.classList.add("listening");
+        micBtn.textContent = "⏹ מקשיבה... לחץ לעצירה";
+        statusEl.textContent = "מקשיבה עכשיו...";
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        handleAnswer(transcript);
+      };
+      recognition.onerror = () => {
+        statusEl.textContent = "לא קלטתי דיבור — נסה שוב או הקלד ידנית";
+      };
+      recognition.onend = () => {
+        listening = false;
+        avatar.classList.remove("listening");
+        micBtn.textContent = "🎙️ לחץ ודבר";
+      };
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (!recognition) {
+        statusEl.textContent = "הדפדפן לא תומך בזיהוי דיבור — השתמש בהקלדה ידנית";
+        return;
+      }
+      if (listening) {
+        recognition.stop();
+      } else {
+        window.speechSynthesis && window.speechSynthesis.cancel();
+        recognition.start();
+      }
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const blob = new Blob([jsonOut.textContent], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bina_kabatech_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
