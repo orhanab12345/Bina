@@ -10,6 +10,7 @@
       --card: #131b2b;
       --accent: #00d4ff;
       --accent-dark: #0097b2;
+      --warn: #f59e0b;
       --danger: #ff4d4d;
       --ok: #22c55e;
       --text: #f1f5f9;
@@ -33,13 +34,55 @@
       flex-direction: column;
       gap: 14px;
     }
+    .edge-banner {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px solid var(--warn);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+    .edge-banner p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      color: #fde68a;
+    }
+    .edge-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-edge {
+      background: #0078d4;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .btn-play {
+      background: #334155;
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-block;
+    }
     header {
       text-align: center;
-      padding: 8px 0 4px;
+      padding: 4px 0;
     }
     .avatar-wrap {
-      width: 112px;
-      height: 112px;
+      width: 108px;
+      height: 108px;
       margin: 0 auto 10px;
       border-radius: 50%;
       border: 3px solid var(--accent);
@@ -163,6 +206,14 @@
 </head>
 <body>
   <div class="app">
+    <div id="edgeBanner" class="edge-banner hidden">
+      <p>לשמיעת <strong>בינה</strong> בקול עברי איכותי בטלפון, מומלץ לפתוח את הקישור ב-<strong>Microsoft Edge</strong>.</p>
+      <div class="edge-actions">
+        <a id="openEdgeBtn" class="btn-edge" href="#">פתח ב-Microsoft Edge</a>
+        <a class="btn-play" href="https://play.google.com/store/apps/details?id=com.microsoft.emmx" target="_blank" rel="noopener">התקן Edge (Play)</a>
+      </div>
+    </div>
+
     <header>
       <div class="avatar-wrap" id="avatar">
         <svg viewBox="0 0 100 100" width="84" height="84" aria-label="בינה">
@@ -182,7 +233,7 @@
     </header>
 
     <div class="card audio-bar">
-      <label for="voiceSelect">קול עברי (מומלץ לבחור קול נשי):</label>
+      <label for="voiceSelect">קול עברי (נבחר אוטומטית):</label>
       <select id="voiceSelect"></select>
       <div class="controls">
         <button class="btn-sec" id="testSoundBtn" type="button">🔊 בדוק רמקול</button>
@@ -218,6 +269,22 @@
   </div>
 
   <script>
+    // זיהוי אוטומטי והכוונה ל-Microsoft Edge באנדרואיד
+    (function setupEdgeRedirect() {
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const isEdge = /EdgA|Edg\//i.test(ua);
+      const edgeBanner = document.getElementById("edgeBanner");
+      const openEdgeBtn = document.getElementById("openEdgeBtn");
+
+      if (isAndroid && !isEdge) {
+        edgeBanner.classList.remove("hidden");
+        const cleanUrl = window.location.href.replace(/^https?:\/\//i, "");
+        const fallbackUrl = encodeURIComponent("https://play.google.com/store/apps/details?id=com.microsoft.emmx");
+        openEdgeBtn.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.microsoft.emmx;S.browser_fallback_url=${fallbackUrl};end`;
+      }
+    })();
+
     const questions = [
       { key: "region", text: "שלום, אני בינה. נתחיל קצר וממוקד לפני כנס קבטק. מאיזה אזור או סוג יישוב אתה? אפשר גם לדלג." },
       { key: "challenge", text: "מעולה. מה האתגר הביטחוני המרכזי שמעסיק אותך היום בשטח?" },
@@ -253,22 +320,28 @@
     function loadVoices() {
       voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
       voiceSelect.innerHTML = "";
-      const heVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("he"));
+      const heVoices = voices.filter(v => v.lang && (v.lang.toLowerCase().includes("he") || v.lang.toLowerCase().includes("iw")));
       const list = heVoices.length ? heVoices : voices;
       if (!list.length) {
         const opt = document.createElement("option");
-        opt.textContent = "ברירת מחדל של המכשיר";
+        opt.textContent = "ברירת מחדל של המכשיר (מומלץ לפתוח ב-Edge)";
         voiceSelect.appendChild(opt);
         return;
       }
+
+      let preferredIdx = 0;
+      const hilaIdx = list.findIndex(v => /hila|asaf|female|נשי/i.test(v.name));
+      if (hilaIdx !== -1) preferredIdx = hilaIdx;
+
       list.forEach((v, idx) => {
         const opt = document.createElement("option");
         opt.value = v.name;
         opt.textContent = `${v.name} (${v.lang})`;
-        if (idx === 0) opt.selected = true;
+        if (idx === preferredIdx) opt.selected = true;
         voiceSelect.appendChild(opt);
       });
     }
+
     if ("speechSynthesis" in window) {
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
@@ -311,7 +384,7 @@
       };
       utter.onerror = () => {
         avatar.classList.remove("speaking");
-        statusEl.textContent = "לא הצלחתי להשמיע קול — בדוק עוצמת שמע";
+        statusEl.textContent = "לא הצלחתי להשמיע קול — נסה לפתוח ב-Edge";
       };
       window.speechSynthesis.speak(utter);
     }
